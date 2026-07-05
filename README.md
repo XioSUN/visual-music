@@ -2,6 +2,8 @@
 
 CRT 怀旧风格音乐律动播放器，原生 macOS 应用。
 
+基于 Python 版 `real-visual-music` 核心功能用 SwiftUI 完全重写，零第三方依赖。
+
 ## 功能
 
 - 🎵 实时频谱可视化（60fps）
@@ -18,6 +20,40 @@ CRT 怀旧风格音乐律动播放器，原生 macOS 应用。
 - vDSP 硬件加速 FFT
 - SwiftUI Canvas 60fps 频谱绘制
 - 零第三方依赖
+
+## 架构一览
+
+13 个文件，1546 行 Swift 代码。
+
+| 模块 | 文件 | 职责 |
+|------|------|------|
+| **AudioEngine** | Audio/AudioEngine.swift | AVAudioEngine 播放 + installTap 实时 PCM 采样 |
+| **FFTAnalyzer** | Audio/FFTAnalyzer.swift | Accelerate vDSP FFT + 对数频段压缩 + RMS + 节拍检测（线程安全） |
+| **ColorPalettes** | Rendering/ColorPalettes.swift | warm/wood/cream/crt 四套配色（RGB 值从 Python 版 1:1 复刻） |
+| **SpectrumView** | Views/SpectrumView.swift | TimelineView + Canvas 60fps 实时绘制：频谱柱 + 峰值保持 + 波形 + 装饰 |
+| **EffectModifiers** | Effects/EffectModifiers.swift | 暖色辉光/暗角/颗粒 + CRT 扫描线/磷光辉光/色散 |
+| **PlayerControls** | Views/PlayerControlsView.swift | 播放/暂停/拖拽进度/音量/文件选择/风格切换 |
+| **App 入口** | App/RealVisualMusicApp.swift | 菜单栏 + 通知中心快捷键 |
+
+## 项目结构
+
+```
+RealVisualMusic/
+├── App/
+│   ├── RealVisualMusicApp.swift   # 应用入口 + 菜单 + 通知定义
+│   └── ContentView.swift          # 主界面 + 拖放 + 快捷键
+├── Audio/
+│   ├── AudioEngine.swift          # AVAudioEngine 播放 + PCM 采样
+│   └── FFTAnalyzer.swift          # Accelerate FFT + 频段压缩 + 节拍检测
+├── Rendering/
+│   └── ColorPalettes.swift        # 四套配色方案（warm/wood/cream/crt）
+├── Views/
+│   ├── SpectrumView.swift         # Canvas 60fps 频谱绘制
+│   └── PlayerControlsView.swift   # 播放控制栏
+├── Effects/
+│   └── EffectModifiers.swift      # CRT 扫描线 / 暖色辉光 / 暗角 / 颗粒
+└── Assets.xcassets/               # 图标 + 强调色
+```
 
 ## 系统要求
 
@@ -38,6 +74,7 @@ xcodegen generate
 
 # 3. 打开并运行
 open RealVisualMusic.xcodeproj
+# Xcode 中按 ⌘R 运行
 ```
 
 ### 方式二：手动创建 Xcode 项目
@@ -65,26 +102,6 @@ xcodebuild -project RealVisualMusic.xcodeproj \
   build
 ```
 
-## 项目结构
-
-```
-RealVisualMusic/
-├── App/
-│   ├── RealVisualMusicApp.swift   # 应用入口 + 菜单 + 通知定义
-│   └── ContentView.swift          # 主界面 + 拖放 + 快捷键
-├── Audio/
-│   ├── AudioEngine.swift          # AVAudioEngine 播放 + PCM 采样
-│   └── FFTAnalyzer.swift          # Accelerate FFT + 频段压缩 + 节拍检测
-├── Rendering/
-│   └── ColorPalettes.swift        # 四套配色方案（warm/wood/cream/crt）
-├── Views/
-│   ├── SpectrumView.swift         # Canvas 60fps 频谱绘制
-│   └── PlayerControlsView.swift   # 播放控制栏
-├── Effects/
-│   └── EffectModifiers.swift      # CRT 扫描线 / 暖色辉光 / 暗角 / 颗粒
-└── Assets.xcassets/               # 图标 + 强调色
-```
-
 ## 快捷键
 
 | 按键 | 功能 |
@@ -105,6 +122,23 @@ RealVisualMusic/
 | 后处理 | numpy 数组运算 | SwiftUI 视图修饰符 |
 | 帧率 | 15fps | 60fps |
 | 依赖 | librosa/PIL/ffmpeg/soundfile | 零依赖 |
+
+## 环境准备
+
+| 项目 | 说明 | 是否必须 |
+|------|------|---------|
+| **Xcode 16+** | Mac App Store 免费下载 | 必须 |
+| **macOS 15 Sequoia** | 部署目标 | 必须 |
+| **Homebrew** | 用于安装 xcodegen | 推荐 |
+| **Apple Developer 账号** | 自己用不需要；分发给别人才需要付费账号($99/年) | 按需 |
+
+不需要任何 API key 或付费服务。
+
+## 已知注意事项
+
+1. 首次打开 Xcode 项目时可能提示签名问题，选择 "Sign to Run Locally" 即可
+2. 如果禁用沙盒（project.yml 默认未启用），文件访问不受限制
+3. 拖放 MP3 后自动开始播放，也可以用菜单 ⌘O 或底部文件夹按钮选文件
 
 ## 代码签名
 
